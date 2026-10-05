@@ -286,28 +286,9 @@ public class enemy1_control : BaseEnemy
         }
     }
 
-    protected override void Die(float damage)
-    {
-        base.Die(damage);
-
-
-        // // death particle effect here
-        // float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 180f;
-
-        // GameObject deathParticles = Instantiate(deathParticlePrefab, transform.position, Quaternion.identity);
-        // ParticleSystem ps = deathParticles.GetComponent<ParticleSystem>();
-        
-        // deathParticles.transform.rotation = Quaternion.Euler(0f, 0f, angle - ps.shape.arc / 2);
-
-        // var main = ps.main;
-        // main.startSpeed = new ParticleSystem.MinMaxCurve(damage * 1f, damage * 2f);
-        // ps.Emit(12);
-
-        // Destroy(deathParticles, 1f);
-
-        // // death handling
-        // CameraFollow.Instance.Shake(4f, 0.1f);
-        // Destroy(gameObject, 0.01f);
-    }
+    // protected override void Die(float damage)
+    // {
+    //     base.Die(damage);
+    // }
 
 }

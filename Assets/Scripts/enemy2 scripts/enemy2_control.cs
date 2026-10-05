@@ -14,8 +14,11 @@ public class enemy2_control : BaseEnemy
     protected override void Start()
     {
         base.Start();
-        tooFar = 4f;
-        tooClose = 2f;
+
+        tooFar = 6f;
+        tooClose = 4f;
+
+        GetComponentInChildren<Hurtbox>().onDeathWithInfo += Die; 
     }
 
     // Update is called once per frame

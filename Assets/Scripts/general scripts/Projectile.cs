@@ -26,7 +26,7 @@ public class Projectile : MonoBehaviour
 
         if (other.CompareTag("Wall"))
         {
-            // hit wall — just destroy
+            // hit wall, just destroy
             Destroy(gameObject);
             return;
         }
@@ -38,7 +38,7 @@ public class Projectile : MonoBehaviour
             {
                 // hit player
                 Destroy(gameObject);
-                Debug.Log("Hit player");
+                // Debug.Log("Hit player");
                 return;
             }
 
@@ -46,7 +46,7 @@ public class Projectile : MonoBehaviour
             {
                 // hit enemy — maybe parry or friendly fire handling
                 Destroy(gameObject);
-                Debug.Log("Hit enemy");
+                // Debug.Log("Hit enemy");
                 return;
             }
         }

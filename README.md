@@ -292,12 +292,17 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 - [ ] Enemy2 visuals
     - [x] Sprite
     - [x] Projectile
+    - [ ] Projectile trail
+    - [ ] Onhit effects
+    - [x] Death effects
+        - Wow this BaseEnemy class is sure saving me a lot of time
 
 - [x] Made Projectile into its own class for reusability
 
 - [ ] Enemy2 attack code
     - [ ] Telegraph line
     - [x] Projectile instantiate
+    - [ ] Recoil when firing
     - [x] Projectile destroy on contact with player, another enemy, the wall
     - [ ] Projectile custom interaction when hitting enemy, player
     - [ ] Projectile redirect by player attack
@@ -312,6 +317,8 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 - [ ] Fix telegraph prediction in general
     - Not perfectly synced with attack, bugs out in situations where player is moving directly towards enemy, etc
 - [x] More file reorganization
+- [x] Fix a bug where the dash doesn't make you invulnerable
+    - The player gameObject was being moved layers instead of its child hitbox gameObject
 
 </details>
 

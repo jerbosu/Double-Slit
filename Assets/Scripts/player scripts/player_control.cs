@@ -17,6 +17,7 @@ public class character_movement : MonoBehaviour
     private Vector2 moveInput;
     private PlayerInputActions inputActions;
     SpriteRenderer sr;
+    private GameObject playerHurtbox;
 
     [Header("Physics")]
     private const float ACCEL = 50f;        // how fast to speed up (uses addForce so is bigger)
@@ -84,6 +85,7 @@ public class character_movement : MonoBehaviour
         heavyAttackIndicator = transform.Find("heavyAttackIndicator").GetComponent<ParticleSystem>();
 
         GetComponent<Parryable>().onParried += OnParried;
+        playerHurtbox = GetComponentInChildren<Hurtbox>().gameObject;
         GetComponentInChildren<Hurtbox>().onHit += () => 
             ScreenFlash.Instance.Flash(new Color(1f, 0f, 0f, 0.1f), 0.05f, true);
     }
@@ -183,7 +185,7 @@ public class character_movement : MonoBehaviour
             if (dashTimer <= 0f)
             {
                 isDashing = false;
-                gameObject.layer = LayerMask.NameToLayer("Player"); // change layer back
+                playerHurtbox.layer = LayerMask.NameToLayer("Player"); // change layer back
             }
             return;     // skip regular movement if dashing
         }
@@ -448,7 +450,7 @@ public class character_movement : MonoBehaviour
             }
 
             // set layer to the dash layer (so dashing lets you pass through enemies)
-            gameObject.layer = LayerMask.NameToLayer("PlayerDashing");  
+            playerHurtbox.layer = LayerMask.NameToLayer("PlayerDashing");  
             SpawnDashParticles();   // shoot out particle effect behind player when dashing
         }
     }
