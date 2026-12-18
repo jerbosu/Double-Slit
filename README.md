@@ -322,3 +322,13 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 
 </details>
 
+
+
+### Week 9? (Dec 20-26)
+<details>
+    <summary>Misc</summary>
+
+- After 4 grueling months of university I am back and I have realized my code sucks
+- Enemy 2 is postponed, I need to rewrite this spaghetti
+
+</details>
