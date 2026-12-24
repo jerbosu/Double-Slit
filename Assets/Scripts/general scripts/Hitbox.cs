@@ -45,6 +45,7 @@ public class Hitbox : MonoBehaviour
         Hurtbox hurtbox = other.GetComponent<Hurtbox>();    // get the hurtbox of the colliding gameobject
         
         if (hurtbox == null) return;                        // error handling idk
+        if (hurtbox == attackerHurtbox) return;             // stops attacker from damaging itself
         
 
         if (alreadyHit.Contains(hurtbox)) return;           // this hitbox instance has already hit this target

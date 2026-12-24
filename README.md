@@ -324,11 +324,30 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 
 
 
-### Week 9? (Dec 20-26)
+### Week 9? (Dec 24-30)
 <details>
     <summary>Misc</summary>
 
 - After 4 grueling months of university I am back and I have realized my code sucks
 - Enemy 2 is postponed, I need to rewrite this spaghetti
+
+</details>
+
+<details>
+    <summary>Bugfixes</summary>
+
+- [x] Changed Hitbox to stop the attacker from damaging itself (might change this in the future though)
+    - Previously, you could dash into your own heavy attack and damage and heal off of yourself (net damage though)
+
+</details>
+
+<details>
+    <summary>Rewrites</summary>
+
+- [ ] Break up big functions into collections of smaller functions
+    - [ ] BaseEnemy
+    - [ ] Enemy1
+    - [ ] Enemy2
+    - [ ] PlayerControl
 
 </details>
