@@ -4,23 +4,31 @@ using System.Collections;
 public class enemy1_control : BaseEnemy
 {
     /* VARIABLES */
+    /// <summary> Telegraph for the attack AoE </summary>
     [Header("Attack")]
-
-    public GameObject telegraphPrefab;          // telegraph for the attack AoE
-    public GameObject attackPrefab;             // placeholder prefab for the attack hitbox
-    // public GameObject deathParticlePrefab;
-    private SpriteRenderer telegraphFlash;      // telegraph for the attack timing flash
-    private Parryable parryWindow;              // parry obj to track whether enemy is in parry state
-    private Coroutine telegraphCoroutine;       // track the telegraph coroutine
-    private Coroutine brakeCoroutine;           // apply braking after the attack finishes
-    private GameObject activeTelegraph;         // the current active attack telegraph
-    private GameObject attack;                  // stores the attackPrefab instantiation
+    [SerializeField] private GameObject telegraphPrefab;
+    /// <summary> Prefab that holds the attack hitbox </summary>
+    [SerializeField] private GameObject attackPrefab;
+    /// <summary> Telegraph for the attack timing flash </summary>
+    private SpriteRenderer telegraphFlash;
+    /// <summary> Parry obj to track whether enemy is in parry state </summary>
+    private Parryable parryWindow;
+    /// <summary> Stores the reference to IEnum TelegraphAoE() </summary>
+    private Coroutine telegraphCoroutine;
+    /// <summary> Stores the reference to IEnum Brake() </summary>
+    private Coroutine brakeCoroutine;
+    /// <summary> Stores the reference to Instantiate(telegraphPrefab), the current attack's telegraph </summary>
+    private GameObject activeTelegraph;
+    /// <summary> Stores the reference to Instantiate(attackPrefab), the current attack's hitbox </summary>
+    private GameObject attack;
 
     private Vector2 aimDirection;           // aiming direction
     private float aimLockTime = 0.3f;       // how long before the enemy attack should their aim be locked for
     private bool aimLocked = false;         // whether enemy aim is locked
-    private Vector2 attackStartPos;         // start pos of attack, brake after traveling attackRange distance
-    private Vector2 futurePos;              // predicted player future location
+    /// <summary> Starting position of attack; Brake() after travelling attackRange distance </summary>
+    private Vector2 attackStartPos;
+    /// <summary> Prediction for player's future location </summary>
+    private Vector2 futurePos;
 
     private float foreswingTimer;
 
@@ -40,7 +48,7 @@ public class enemy1_control : BaseEnemy
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
     {
-        // BaseEnemy init
+        // BaseEnemy init 
         base.Start();
 
         playerBody = playerTransform.GetComponent<Rigidbody2D>();
@@ -93,93 +101,131 @@ public class enemy1_control : BaseEnemy
         }
     }
 
+
+
+
+
+
+
+
+
+
     /* ACTION FUNCTIONS */
     // Attack (ram the player)
+    /// <summary>
+    /// Enemy1 Attack: lunge at the player, dealing contact damage <br/>
+    /// => IF player moves out of range, cancel attack + cleanup + reset foreswing (duh) <br/>
+    /// => ELSE IF player in range, UpdateAttackWindup() <br/>
+    /// => ELSE IF player in range AND windup finished, LaunchAttack()
+    /// </summary>
     protected override void Attack()
     {
-        // if player moves out of range, clean up
-        if (distance > attackRange && foreswingTimer > aimLockTime) 
+        // IF player moves out of range: cancel attack and cleanup
+        if (distance > attackRange && foreswingTimer > aimLockTime)
         {
-            state = EnemyState.Idle; 
-            body.bodyType = RigidbodyType2D.Dynamic;
-            foreswingTimer = attackForeswing;   // reset foreswing timer
-            // circleTimer = Random.Range(minCircleTime, maxCircleTime);   // reset circling timer
-
-            if (telegraphCoroutine != null)     // if telegraph coroutine started, stop it
-            {
-                StopCoroutine(telegraphCoroutine);
-                telegraphCoroutine = null;
-            }
-
-            if (activeTelegraph != null)        // if the telegraph sprite is active, destroy it
-            {
-                Destroy(activeTelegraph);
-                activeTelegraph = null;
-            }
-
-            if (brakeCoroutine != null)
-            {
-                StopCoroutine(brakeCoroutine);
-                brakeCoroutine = null;
-            }
-            
-            return; 
+            state = EnemyState.Idle;
+            foreswingTimer = attackForeswing;
+            Cleanup();
+            return;
         }
 
-        if (foreswingTimer > 0)    // attack telegraph, etc.
+        // ELSE IF player in range: begin windup
+        if (foreswingTimer > 0f)
         {
-            if (telegraphCoroutine == null)
-            {
-                telegraphCoroutine = StartCoroutine(TelegraphAoE());
-            }
-            foreswingTimer -= Time.deltaTime;
-            if (foreswingTimer > aimLockTime)  // freeze aim direction aimLockTime seconds before attacking
-            {
-                // predict player's future location
-                futurePos = (Vector2)playerTransform.position + playerBody.linearVelocity * aimLockTime;
-            }
-            else
-            {
-                // aimDirection = (futurePos - (Vector2)transform.position).normalized;
-                if (aimLocked == false)
-                {
-                    aimDirection = (futurePos - (Vector2)transform.position).normalized;
-                    aimLocked = true;
-                }
-                telegraphFlash.color = new Color(1f, 0f, 0f, foreswingTimer / aimLockTime);
-                telegraphFlash.transform.localScale = telegraphFlash.transform.localScale * 0.99f;
-                parryWindow.isParryable = true;
-                
-            }
-            body.linearVelocity = Vector2.Lerp(body.linearVelocity, Vector2.zero, Time.fixedDeltaTime * damping * 5);
+            UpdateAttackWindup();
+            return;
+        }
+
+        // ELSE IF player in range AND windup finished: launch attack
+        LaunchAttack();
+    }
+
+    /// <summary>
+    /// Handles the attack telegraph + futurePos + aim locking, telegraph flash, and parry window
+    /// </summary>
+    private void UpdateAttackWindup()
+    {
+        // IF telegraph not made, start it
+        if (telegraphCoroutine == null) telegraphCoroutine = StartCoroutine(TelegraphAoE());
+        foreswingTimer -= Time.deltaTime;
+
+        // WHILE aim not locked, predict player futurePos
+        // ELSE lock aim at current futurePos, flash telegraph, open parry window
+        if (foreswingTimer > aimLockTime)
+        {
+            futurePos = (Vector2)playerTransform.position + playerBody.linearVelocity * aimLockTime;
         }
         else
         {
-            attackStartPos = body.position;                                 // get the attack starting pos
-            body.bodyType = RigidbodyType2D.Dynamic;                        // kinematic --> dynamic
-            telegraphFlash.color = new Color(1f, 0f, 0f, 0f);               // make the flash invisible again
-            telegraphFlash.transform.localScale = new Vector3(1f, 1f, 1f);  // idk
-            attack = Instantiate(attackPrefab, transform.position, transform.rotation, transform);
-            Hitbox hitbox = attack.GetComponentInChildren<Hitbox>();        // get the attack's hitbox
-            hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();     // get the attacker's hurtbox
-            Destroy(attack, 0.2f);
-            body.AddForce(aimDirection * 36f, ForceMode2D.Impulse);         // enemy ram attack
-            circleTimer = Random.Range(minCircleTime, maxCircleTime);       // set timer
-            cooldownTimer = attackCooldown;                                 // set timer
-            foreswingTimer = attackForeswing;                               // reset foreswing
-            aimLocked = false;
-            // futurePos = Vector2.zero;
-
-            // after travelling attackRange distance, damp strongly
-            if (brakeCoroutine == null)
+            if (!aimLocked)
             {
-                brakeCoroutine = StartCoroutine(Brake());
+                aimDirection = (futurePos - (Vector2)transform.position).normalized;
+                aimLocked = true;
             }
-            scared = true;  
-            scaredTimer = attackBackswing;
+
+            telegraphFlash.color = new Color(1f, 0f, 0f, foreswingTimer / aimLockTime); // maybe change this to not be hardcoded red later
+            telegraphFlash.transform.localScale *= 0.99f;
+            parryWindow.isParryable = true;
         }
 
-        // Debug.Log("Attacking");
+        // while winding up, lerp velocity to 0
+        body.linearVelocity = Vector2.Lerp(
+            body.linearVelocity,
+            Vector2.zero,
+            Time.fixedDeltaTime * damping * 5f);
+    }
+
+    /// <summary>
+    /// Handles the actual attack
+    /// </summary>
+    private void LaunchAttack()
+    {
+        // set telegraph to fully transparent
+        attackStartPos = body.position;
+        telegraphFlash.color = new Color(1f, 0f, 0f, 0f);       // maybe change this to not be hardcoded red later
+        telegraphFlash.transform.localScale = Vector3.one;
+
+        // instantiate attack prefab, along with its hitbox and hurtbox, and destroy after 0.2 s
+        attack = Instantiate(attackPrefab, transform.position, transform.rotation, transform);
+        Hitbox hitbox = attack.GetComponentInChildren<Hitbox>();
+        hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();
+        // Destroy(attack, 0.2f);  // maybe change this to when brakeCoroutine starts or hits a certain velocity or somethign instead of hardcoded // nvm i actually did that already lol
+
+        // actual lunge, reset timers
+        body.AddForce(aimDirection * 36f, ForceMode2D.Impulse);
+        circleTimer = Random.Range(minCircleTime, maxCircleTime);
+        cooldownTimer = attackCooldown;
+        foreswingTimer = attackForeswing;
+        aimLocked = false;
+
+        // start post-attack braking
+        if (brakeCoroutine == null)
+            brakeCoroutine = StartCoroutine(Brake());
+
+        // 
+        scared = true;
+        scaredTimer = attackBackswing;
+    }
+
+    void Cleanup()
+    {
+        if (telegraphCoroutine != null)     // if telegraph coroutine started, stop it
+        {
+            StopCoroutine(telegraphCoroutine);
+            telegraphCoroutine = null;
+        }
+
+        if (activeTelegraph != null)        // if the telegraph sprite is active, destroy it
+        {
+            Destroy(activeTelegraph);
+            activeTelegraph = null;
+        }
+
+        if (brakeCoroutine != null)
+        {
+            StopCoroutine(brakeCoroutine);
+            brakeCoroutine = null;
+        }
     }
 
     // Attack AoE telegraph
@@ -215,6 +261,7 @@ public class enemy1_control : BaseEnemy
     }
 
     // if just attacked or got parried, lerp to zero ("stun")
+    // TEST THIS CUZ EVERYTHING GETS ONE SHOT BY PARRY RN 
     protected override void Retreat()
     {
         // body.AddForce(-direction * accel * 0.5f, ForceMode2D.Force);
@@ -252,13 +299,13 @@ public class enemy1_control : BaseEnemy
 
     void OnParried()
     {
-        // variable cleanup
+        // variable Cleanup
         // "stun" enemy and set to scared
         body.linearVelocity = Vector2.zero;
         StopAllCoroutines();
         parryWindow.isParryable = false;
         state = EnemyState.Retreating; 
-        body.bodyType = RigidbodyType2D.Dynamic;
+        
         foreswingTimer = attackForeswing;   // reset foreswing timer
         
         telegraphFlash.color = new Color(1f, 0f, 0f, 0f);               // make the flash invisible again
@@ -267,23 +314,7 @@ public class enemy1_control : BaseEnemy
         scared = true;  
         scaredTimer = attackBackswing;
 
-        if (telegraphCoroutine != null)     // if telegraph coroutine started, stop it
-        {
-            StopCoroutine(telegraphCoroutine);
-            telegraphCoroutine = null;
-        }
-
-        if (activeTelegraph != null)        // if the telegraph sprite is active, destroy it
-        {
-            Destroy(activeTelegraph);
-            activeTelegraph = null;
-        }
-
-        if (brakeCoroutine != null)
-        {
-            StopCoroutine(brakeCoroutine);
-            brakeCoroutine = null;
-        }
+        Cleanup();
     }
 
     // protected override void Die(float damage)

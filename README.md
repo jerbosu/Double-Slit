@@ -331,6 +331,9 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 - After 4 grueling months of university I am back and I have realized my code sucks
 - Enemy 2 is postponed, I need to rewrite this spaghetti
 
+- [ ] Make some global dynamic setting to adjust enemy aggressiveness and health
+    - i.e. easy, standard, hard presets, or a slider or something
+
 </details>
 
 <details>
@@ -345,8 +348,8 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
     <summary>Rewrites</summary>
 
 - [ ] Break up big functions into collections of smaller functions
-    - [ ] BaseEnemy
-    - [ ] Enemy1
+    - [x] BaseEnemy
+    - [x] Enemy1
     - [ ] Enemy2
     - [ ] PlayerControl
 
