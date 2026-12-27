@@ -61,6 +61,8 @@ public abstract class BaseEnemy : MonoBehaviour
     /* OTHER STUFF */
     protected Rigidbody2D body;             // enemy rigidbody
     protected Transform playerTransform;    // player position
+    protected Hurtbox hurtbox;
+
     protected float distance;               // distance from enemy to player
     protected Vector2 direction;            // direction from enemy to player
     protected float noticePlayerDistance = 5f;   // distance enemy can spot player from (radius)
@@ -94,6 +96,10 @@ public abstract class BaseEnemy : MonoBehaviour
 
         // get player transform
         playerTransform = GameObject.FindWithTag("Player").transform;
+
+        // get hurtbox
+        hurtbox = GetComponentInChildren<Hurtbox>();
+        hurtbox.maxHealth = health;
     }
 
     // Update is called once per frame

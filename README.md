@@ -334,6 +334,19 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 - [ ] Make some global dynamic setting to adjust enemy aggressiveness and health
     - i.e. easy, standard, hard presets, or a slider or something
 
+- [x] EnemySpawner updated to take a list of enemy prefabs as input
+    - Maybe I'll make a generic Spawner script later, for now it just runs on a timer
+
+- [x] Hitbox now automatically grabs its parent's Hurtbox as owner for the Hitbox fix (see Bugfixes)
+    - [x] the Hitbox.Init function is also updated so an owner Hurtbox can be passed
+        - this gives Hitboxes without a parent (i.e. projectiles using global space) a way to init their owner
+
+- [x] BaseEnemy now initializes its hurtbox (idk why it used to be separate for each enemy)
+- [x] Enemy2 now has a prefab
+
+
+
+
 </details>
 
 <details>
@@ -350,7 +363,6 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 - [ ] Break up big functions into collections of smaller functions
     - [x] BaseEnemy
     - [x] Enemy1
-    - [ ] Enemy2
     - [ ] PlayerControl
 
 </details>

@@ -10,14 +10,11 @@ public class Projectile : MonoBehaviour
 
 
 
-    void Start()
-    {
-        hitbox = GetComponent<Hitbox>();
-    }
-
-    public void Init(GameObject ownerObj)
+    public void Init(GameObject ownerObj, Hurtbox ownerHurtbox)
     {
         owner = ownerObj;
+        hitbox = GetComponent<Hitbox>();
+        hitbox.Init(ownerHurtbox);
     }
 
     void OnTriggerEnter2D(Collider2D other)

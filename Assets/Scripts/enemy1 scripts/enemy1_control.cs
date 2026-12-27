@@ -36,13 +36,13 @@ public class enemy1_control : BaseEnemy
     protected override bool PlayerTooFar => distance > attackRange * 0.9f;
 
     private Rigidbody2D playerBody;
-    private Hurtbox hurtbox;
+    // private Hurtbox hurtbox;
     private SpriteRenderer sprite;
 
     void Awake()
     {
-        hurtbox = GetComponentInChildren<Hurtbox>();
-        hurtbox.maxHealth = health;
+        // hurtbox = GetComponentInChildren<Hurtbox>();
+        // hurtbox.maxHealth = health;
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created

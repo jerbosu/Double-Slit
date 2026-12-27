@@ -11,11 +11,14 @@ using System.Collections;
 
 public class character_movement : MonoBehaviour
 {
-    // headers
+    /// <summary> Player Rigidbody2D </summary>
     [Header("Player Controller")]
     private Rigidbody2D body;
+    /// <summary> The movement input vector (is only ever in 45-degree increments for wasd) </summary>
     private Vector2 moveInput;
+    /// <summary> The Unity-generated script for reading inputs </summary>
     private PlayerInputActions inputActions;
+    /// <summary> Player sprite (currently a yellow ring thing) </summary>
     SpriteRenderer sr;
     private GameObject playerHurtbox;
 
@@ -318,7 +321,7 @@ public class character_movement : MonoBehaviour
     void LightAttack()
     {
         counter += 1;
-        bool mirror = (counter % 2 == 0);   // if odd, do normal attack; if even, do mirrored attack flipped 180deg
+        bool mirror = counter % 2 == 0;   // if odd, do normal attack; if even, do mirrored attack flipped 180deg
         Quaternion aimAngleEuler;
         lasttime_lightAttack = Time.unscaledTime;
         
@@ -352,8 +355,8 @@ public class character_movement : MonoBehaviour
             slash.transform.localScale = new Vector3(2.5f + Random.Range(-0.1f, 0.1f), 2f + Random.Range(-0.1f, 0.1f), 1f);
         }
 
-        // destroy it 0.3 seconds after creation (animation lasts 7/30 = 0.233 seconds)
-        Destroy(slash, 0.3f);
+        // destroy it some time after creation
+        Destroy(slash, 0.2f);
 
         // debugging
         // Debug.Log("Clicked: " + counter.ToString() + 
@@ -385,6 +388,7 @@ public class character_movement : MonoBehaviour
 
         GameObject heavyAttack = Instantiate(heavyAttack_prefab, transform.position, aimAngleEuler);
         Hitbox hitbox = heavyAttack.GetComponentInChildren<Hitbox>();
+        hitbox.Init(GetComponentInChildren<Hurtbox>());
         hitbox.isParryAttack = true;
         hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();     // get the attacker's hurtbox
 
