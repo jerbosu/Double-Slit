@@ -4,6 +4,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
+using Unity.Mathematics;
 // using System;
 // using Unity.VisualScripting;
 // using UnityEditor.Rendering;
@@ -22,51 +23,91 @@ public class character_movement : MonoBehaviour
     SpriteRenderer sr;
     private GameObject playerHurtbox;
 
+    /// <summary>
+    /// how fast to speed up (uses addForce so is bigger)
+    /// </summary>
     [Header("Physics")]
-    private const float ACCEL = 50f;        // how fast to speed up (uses addForce so is bigger)
-    private const float DAMPING = 5f;     // how fast to slow down (uses lerp so smaller)
-    private const float runSpeed = 1.5f;        // base movement speed
+    private const float ACCEL = 50f;
+    /// <summary> how fast to slow down (uses lerp so smaller) </summary>
+    private const float DAMPING = 5f;
+    /// <summary> base movement speed </summary>
+    private const float MAX_SPEED = 1.5f;
+    /// <summary> Particles emitted while moving </summary>
     private ParticleSystem moveParticles;
 
+    /// <summary> Light attack gameobject (contains animation clip) </summary>
     [Header("Light Attack")]
-    public GameObject lightAttack_prefab;
-    private int counter = 0;                    // counter for debugging, global cuz ion want it to be reset locally
-    private Vector2 mouseScreenPos;             // mouse screen position (body.linearVelocityX), global so i can use everywhere
-    private float cooldown_lightAttack = 0.3f;               // cooldown between light attacks
-    private float lasttime_lightAttack = -Mathf.Infinity;    // last time light attacked
-    private float bufferTimer_lightAttack = 0f;              // timer for light attack's input buffering
-    private float buffer_lightAttack = 0.15f;   // input buffer duration for light attack
+    [SerializeField] private GameObject lightAttack_prefab;
+    /// <summary> Used to alternate left and right lightAttacks </summary>
+    private int counter = 0;
+    /// <summary> counter % 2 == 0 </summary>
+    bool mirror;
+    /// <summary> Mouse screen position.<br/> Must be converted to world coordinates using Camera.main.ScreenToWorldPoint(mouseScreenPos); </summary>
+    private Vector2 mouseScreenPos;
+    /// <summary> cooldown between light attacks </summary>
+    private const float COOLDOWN_LIGHT_ATTACK = 0.3f;
+    /// <summary> last time light attacked </summary>
+    private float lasttime_lightAttack = -Mathf.Infinity;
+    /// <summary> timer for light attack's input buffering </summary>
+    private float bufferTimer_lightAttack = 0f;
+    /// <summary> input buffer duration for light attack </summary>
+    private const float BUFFER_LIGHT_ATTACK = 0.15f;
 
+    /// <summary>
+    /// Heavy attack gameobject (contains animation clip)
+    /// </summary>
     [Header("Heavy Attack")]
     public GameObject heavyAttack_prefab;
+    /// <summary> A single particle inside the player that is cleared and re-emitted to indicate heavy attack status.  </summary>
     private ParticleSystem heavyAttackIndicator;
-    private float cooldown_heavyAttack = 1f;                // cooldown between heavy attacks
-    private float lasttime_heavyAttack = -Mathf.Infinity;   // last time player heavy attacked
-    private float bufferTimer_heavyAttack = 0f;             // timer for heavy attack's input buffering
-    private float buffer_heavyAttack = 0.2f;
-    private float recoil = 4f;                             // amount of velocity added when heavy attacking
+    /// <summary> Cooldown between heavy attacks </summary>
+    private const float COOLDOWN_HEAVY_ATTACK = 1f;
+    /// <summary> Last time player heavy attacked </summary>
+    private float lasttime_heavyAttack = -Mathf.Infinity;
+    /// <summary> Timer for heavy attack's input buffering </summary>
+    private float bufferTimer_heavyAttack = 0f;
+    /// <summary> Duration a heavy attack can be successfully buffered for </summary>
+    private const float BUFFER_HEAVY_ATTACK = 0.2f;
+    /// <summary> Amount of velocity added when heavy attacking </summary>
+    private const float RECOIL = 4f;
+    /// <summary> Whether heavy attack has reloaded yet. Used to set color indicators </summary>
     private bool heavyAttackAvailable = true;
+    /// <summary> How long the heavy attack lingers for </summary>
+    private const float HEAVY_ATTACK_DURATION = 0.25f;
 
-    [Header("Dash")]
-    public GameObject dashParticlePrefab;           // particle effect after dashing
-    private bool isDashing = false;                 // dash state
-    private float dashTimer = 0f;                   // time until next dash is availabe
-    private float lastDashTime = -Mathf.Infinity;   // time of the last dash
-    private Vector2 dashDirection;                  // dash direction
-    private Vector2 lastFacingDirection;            // direction the player last faced
-    private float dashSpeed = 14;                   // dash speed
-    private float dashDuration = 0.2f;              // dash duration
-    private float dashCooldown = 0.5f;              // dash cooldown (wow these comments are so helpful)
-    private float lasttime_dash = -Mathf.Infinity;  // last time player dashed
-    private float bufferTimer_dash = 0f;            // timer for dash input buffering
-    private float buffer_dash = 0.15f;              // input buffer duration for dash
-
+    /// <summary> The curve used to determine the lerp speed of hitbox size and offset </summary>
     [Header("Hitbox Animation")]
-    public AnimationCurve hitboxSizeCurve;          // idk
-    public Vector2 hitboxStartSize = new Vector2(0.5f, 0.5f);
-    public Vector2 hitboxEndSize = new Vector2(2f, 2f);
-    public Vector2 hitboxStartOffset = new Vector2(0f, 0.5f);
-    public Vector2 hitboxEndOffset = new Vector2(0f, 2f);
+    [SerializeField] private AnimationCurve hitboxCurve;
+    /// <summary> start and end sizes and offsets (adjust in editor) </summary>
+    [SerializeField] private Vector2 hitboxStartSize, hitboxEndSize, hitboxStartOffset, hitboxEndOffset;
+
+    /// <summary>
+    /// Particles that shoot out behind when dashing
+    /// </summary>
+    [Header("Dash")]
+    public GameObject dashParticlePrefab;
+    /// <summary> Whether player is in the dash state (used for damage immunity) </summary>
+    private bool isDashing = false;
+    /// <summary> time until next dash is availabe </summary>
+    private float dashTimer = 0f;
+    /// <summary> Time of the last dash </summary>
+    private float lastDashTime = -Mathf.Infinity;
+    /// <summary> Dash direction </summary>
+    private Vector2 dashDirection;
+    /// <summary> Direction the player last faced </summary>
+    private Vector2 lastFacingDirection;
+    /// <summary> dash speed </summary>
+    private const float DASH_SPEED = 14;
+    /// <summary> Dash duration (aka invulnerability duration) </summary>
+    private const float DASH_DURATION = 0.2f;
+    /// <summary> Dash cooldown duration </summary>
+    private const float DASH_COOLDOWN = 0.5f;
+    /// <summary> Dash's input buffer timer </summary>
+    private float bufferTimer_dash = 0f;
+    /// <summary> Dash's input buffer duration </summary>
+    private const float BUFFER_DASH = 0.15f;
+
+    
 
     // Unity functions
 
@@ -80,20 +121,28 @@ public class character_movement : MonoBehaviour
     // Start is called once before the first execution of Update
     void Start()
     {
-        body = GetComponent<Rigidbody2D>();             // physics body
-        sr = GetComponentInChildren<SpriteRenderer>();  // child sprite renderer
+        // get Rigidbody2D and SpriteRenderer
+        body = GetComponent<Rigidbody2D>();
+        sr = GetComponentInChildren<SpriteRenderer>();
 
-        // particles
+        // Set up movement and heavy attack indicator particles
         moveParticles = transform.Find("particles").GetComponent<ParticleSystem>(); // movement particle system
         heavyAttackIndicator = transform.Find("heavyAttackIndicator").GetComponent<ParticleSystem>();
 
+        // subscribe OnParried to event (it fires when onParried fires)
         GetComponent<Parryable>().onParried += OnParried;
+
+        // when taking damage, flash the screen red
         playerHurtbox = GetComponentInChildren<Hurtbox>().gameObject;
         GetComponentInChildren<Hurtbox>().onHit += () => 
             ScreenFlash.Instance.Flash(new Color(1f, 0f, 0f, 0.1f), 0.05f, true);
     }
 
-    // Event-driven stuff (i.e. left click for attack)
+    /// <summary>
+    /// Subscribes to inputActions events, and fire the corresponding function when one is triggered <br/>
+    /// Currently listens for Light Attack, Heavy Attack, and Dash <br/>
+    /// When adding more moves, add them here
+    /// </summary>
     void OnEnable()
     {
         inputActions.Player.Enable();                           
@@ -102,7 +151,9 @@ public class character_movement : MonoBehaviour
         inputActions.Player.Dash.performed += OnDash;
     }
 
-    // after said event ends
+    /// <summary>
+    /// Unsubscribes from inputActions events when they are inactive to save CPU space ig
+    /// </summary>
     void OnDisable()
     {
         inputActions.Player.Attack_light.performed -= OnLightAttack;
@@ -121,15 +172,15 @@ public class character_movement : MonoBehaviour
         /* VISUALS OR SOMETHING */
         // ApplySquashStretch();
         UpdateMoveParticles();
-        HeavyAttackCooldown();
+        HandleHeavyAttack_Cooldown();
 
         /* INPUT BUFFERS */
         // light attack buffer
-        Buffer(ref bufferTimer_lightAttack, lasttime_lightAttack, cooldown_lightAttack, LightAttack);
+        Buffer(ref bufferTimer_lightAttack, lasttime_lightAttack, COOLDOWN_LIGHT_ATTACK, LightAttack);
         // heavy attack buffer
-        Buffer(ref bufferTimer_heavyAttack, lasttime_heavyAttack, cooldown_heavyAttack, HeavyAttack);
+        Buffer(ref bufferTimer_heavyAttack, lasttime_heavyAttack, COOLDOWN_HEAVY_ATTACK, HeavyAttack);
         // dash buffer
-        Buffer(ref bufferTimer_dash, lasttime_dash, dashCooldown, Dash);
+        Buffer(ref bufferTimer_dash, lastDashTime, DASH_COOLDOWN, Dash);
     }
 
     // Use FixedUpdate for physics related stuff (independent of frame rate) 
@@ -171,29 +222,56 @@ public class character_movement : MonoBehaviour
         }
     }
 
-    // actual movement control
+    /// <summary>
+    /// Actual movement control <br/>
+    /// => if dashing, DashHandling()
+    /// => else, regular movement
+    /// </summary>
     void PlayerMovement()
     {
-        // if dashing, override regular movement
+        // if dashing
         if (isDashing)
         {
-            dashTimer -= Time.fixedDeltaTime;
-            dashDirection = moveInput.normalized;
-            // if standing still, dash to the last facing direction
-            if (dashDirection == Vector2.zero)
-            {
-                dashDirection = lastFacingDirection.normalized;
-            }
-            body.linearVelocity = dashDirection * dashSpeed;
-            if (dashTimer <= 0f)
-            {
-                isDashing = false;
-                playerHurtbox.layer = LayerMask.NameToLayer("Player"); // change layer back
-            }
+            DashHandling();
             return;     // skip regular movement if dashing
         }
 
         // otherwise, regular movement
+        MovementHandling();
+
+        // Debug.Log(body.linearVelocity.magnitude);
+    }
+
+    /// <summary>
+    /// While in dash state, set speed to a constant dash speed and move to movement direction. <br/>
+    /// Also check if dash has finished, and if it has, clean up the dash (idk why dash cleanup is in movement tbh)
+    /// </summary>
+    void DashHandling()
+    {
+        dashTimer -= Time.fixedDeltaTime;
+        dashDirection = moveInput.normalized;
+        // if standing still, dash to the last facing direction
+        if (dashDirection == Vector2.zero)
+        {
+            dashDirection = lastFacingDirection.normalized;
+        }
+        body.linearVelocity = dashDirection * DASH_SPEED;
+        // if dash finished, clean up
+        if (dashTimer <= 0f)
+        {
+            isDashing = false;
+            playerHurtbox.layer = LayerMask.NameToLayer("Player"); // change layer back
+        }
+    }
+
+    /// <summary>
+    /// When moving, AddForce in the movement direction. <br/>
+    /// => If no input, lerp to 0 speed <br/>
+    /// If over max speed, lerp down to MAX_SPEED. <br/>
+    /// => AddForce and lerp find an equilbrium, so actual max speed is slightly higher than MAX_SPEED
+    /// </summary>
+    void MovementHandling()
+    {
         // get movement inputs
         Vector2 inputMoveDirection = moveInput.normalized;
         
@@ -202,17 +280,17 @@ public class character_movement : MonoBehaviour
         {
             body.AddForce(inputMoveDirection * ACCEL, ForceMode2D.Force);
             // clamp if exceeding max speed
-            if (body.linearVelocity.magnitude > runSpeed)
+            if (body.linearVelocity.magnitude > MAX_SPEED)
             {
-                // body.linearVelocity = body.linearVelocity.normalized * runSpeed;
+                // body.linearVelocity = body.linearVelocity.normalized * MAX_SPEED;
 
                 // project velocity onto input direction
                 float inputAlignedSpeed = Vector2.Dot(body.linearVelocity, inputMoveDirection);
                 
-                if (inputAlignedSpeed > runSpeed)
+                if (inputAlignedSpeed > MAX_SPEED)
                 {
-                    // lerp the excess back toward cap, preserving recoil
-                    Vector2 targetVelocity = body.linearVelocity.normalized * runSpeed;
+                    // lerp the excess back toward cap, preserving RECOIL
+                    Vector2 targetVelocity = body.linearVelocity.normalized * MAX_SPEED;
                     body.linearVelocity = Vector2.Lerp(body.linearVelocity, targetVelocity, Time.fixedDeltaTime * DAMPING * 2.5f);
                 }
             }
@@ -221,13 +299,12 @@ public class character_movement : MonoBehaviour
         {
             body.linearVelocity = Vector2.Lerp(body.linearVelocity, Vector2.zero, Time.fixedDeltaTime * DAMPING);
         }
-
-        // Debug.Log(body.linearVelocity.magnitude);
     }
 
     // movement particles
     void UpdateMoveParticles()
     {
+        // if moving, emit particles backwards
         if (body.linearVelocity.magnitude > 0.01f)
         {
             float angle = Mathf.Atan2(body.linearVelocity.y, body.linearVelocity.x) * Mathf.Rad2Deg;
@@ -278,22 +355,24 @@ public class character_movement : MonoBehaviour
     // on left click (light attack):
     void OnLightAttack(InputAction.CallbackContext context)
     {
-        bufferTimer_lightAttack = buffer_lightAttack;   // buffer input
+        bufferTimer_lightAttack = BUFFER_LIGHT_ATTACK;   // buffer input
     }
 
     // on right click (heavy attack):
     void OnHeavyAttack(InputAction.CallbackContext context)
     {
-        bufferTimer_heavyAttack = buffer_heavyAttack;
+        bufferTimer_heavyAttack = BUFFER_HEAVY_ATTACK;
     }
 
     // on left shift click (dash)
     void OnDash(InputAction.CallbackContext context)
     {
-        bufferTimer_dash = buffer_dash;
+        bufferTimer_dash = BUFFER_DASH;
     }
 
-    // if player is parried by enemy
+    /// <summary>
+    /// if player is parried by enemy (placeholder for now)
+    /// </summary>
     void OnParried()
     {
         
@@ -317,46 +396,41 @@ public class character_movement : MonoBehaviour
 
     /* PLAYER ACTIONS */
 
-    // light attack
+    /// <summary>
+    /// Calculate the angle of the vector from the player to the mouse position
+    /// </summary>
+    /// <returns>The angle as a Quaternion</returns>
+    Quaternion calcAimAngle()
+    {
+        Quaternion aimAngleEuler;
+
+        // get angle of player to mouse vector
+        Vector2 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
+        float aimAngle = Mathf.Atan2(
+            mouseWorldPos.y - transform.position.y, 
+            mouseWorldPos.x - transform.position.x
+        ) * Mathf.Rad2Deg;
+        aimAngleEuler = Quaternion.Euler(0f, 0f, aimAngle);
+
+        return aimAngleEuler;
+    }
+
+    /// <summary>
+    /// Launch light attack towards the mouse position
+    /// </summary>
     void LightAttack()
     {
+        Quaternion aimAngle = calcAimAngle();
+
+        // alternate left and right swings
         counter += 1;
-        bool mirror = counter % 2 == 0;   // if odd, do normal attack; if even, do mirrored attack flipped 180deg
-        Quaternion aimAngleEuler;
+        mirror = counter % 2 == 0;
         lasttime_lightAttack = Time.unscaledTime;
-        
-        // convert the screen pos (pixels) of the mouse to the world pos (coords)
-        Vector2 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
-        // calculate the angle between the mouse and the player
-        float aimAngle = Mathf.Atan2(mouseWorldPos.y - transform.position.y, mouseWorldPos.x - transform.position.x) * Mathf.Rad2Deg;
-        // get the rotation
-        if (mirror)
-        {
-            aimAngleEuler = Quaternion.Euler(0f, 0f, aimAngle + 180f);
-        }
-        else
-        {
-            aimAngleEuler = Quaternion.Euler(0f, 0f, aimAngle);
+        if (mirror) {
+            aimAngle *= Quaternion.Euler(0f, 0f, 180f);
         }
 
-        // create a new slash for each left click
-        // set the slash position
-        GameObject slash = Instantiate(lightAttack_prefab, transform.position, aimAngleEuler, transform);
-        slash.GetComponent<slash_prefab>().Init(transform);
-        Hitbox hitbox = slash.GetComponentInChildren<Hitbox>();        // get the attack's hitbox
-        hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();     // get the attacker's hurtbox
-
-        if (mirror)
-        {
-            slash.transform.localScale = new Vector3(-2.5f + Random.Range(-0.1f, 0.1f), 2f + Random.Range(-0.1f, 0.1f), 1f);
-        }
-        else
-        {
-            slash.transform.localScale = new Vector3(2.5f + Random.Range(-0.1f, 0.1f), 2f + Random.Range(-0.1f, 0.1f), 1f);
-        }
-
-        // destroy it some time after creation
-        Destroy(slash, 0.2f);
+        LaunchLightAttack(aimAngle);
 
         // debugging
         // Debug.Log("Clicked: " + counter.ToString() + 
@@ -366,26 +440,76 @@ public class character_movement : MonoBehaviour
         // );
     }
 
+    /// <summary>
+    /// Launches a light attack at the specified angle
+    /// </summary>
+    /// <param name="aimAngleEuler">The Quaternion angle to launch the light attack at</param>
+    void LaunchLightAttack(Quaternion aimAngleEuler)
+    {
+        GameObject slash = Instantiate(lightAttack_prefab, transform.position, aimAngleEuler, transform);
+        slash.GetComponent<slash_prefab>().Init(transform);
+        Hitbox hitbox = slash.GetComponentInChildren<Hitbox>();        // get the attack's hitbox
+        hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();     // get the attacker's hurtbox
+
+        if (mirror)
+        {
+            slash.transform.localScale = new Vector3(
+                -2.5f + UnityEngine.Random.Range(-0.1f, 0.1f), 
+                2f + UnityEngine.Random.Range(-0.1f, 0.1f), 
+                1f
+            );
+        }
+        else
+        {
+            slash.transform.localScale = new Vector3(
+                2.5f + UnityEngine.Random.Range(-0.1f, 0.1f), 
+                2f + UnityEngine.Random.Range(-0.1f, 0.1f), 
+                1f
+            );
+        }
+
+        // destroy it some time after creation
+        Destroy(slash, 0.2f);
+    }
+
+
+
+
     void HeavyAttack()
     {
-        heavyAttackAvailable = false;
-        Quaternion aimAngleEuler;
+        // calculate the aiming angle
+        Quaternion aimAngle = calcAimAngle();
 
+        // adjust flags and indicator
+        HandleHeavyAttack_Launched();
+        
+        // launch the attack at that angle
+        LaunchHeavyAttack(aimAngle);
+    }
+
+    /// <summary>
+    /// Handles heavy attack cooldown flags and the availability particle indicator
+    /// </summary>
+    void HandleHeavyAttack_Launched()
+    {
+        heavyAttackAvailable = false;
         lasttime_heavyAttack = Time.unscaledTime;
         Color c = sr.color;
         c.a = 0.5f; // change alpha of sprite since heavy attack just performed
-        // Debug.Log("Heavy attacked, alpha changed");
         sr.color = c;
         heavyAttackIndicator.Clear();   // clear the particle indicator
         heavyAttackIndicator.Emit(1);   // restart the particle indicator
+    }
 
-        // convert the screen pos (pixels) of the mouse to the world pos (coords)
-        Vector2 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
-
-        float aimAngle = Mathf.Atan2(mouseWorldPos.y - transform.position.y, mouseWorldPos.x - transform.position.x) * Mathf.Rad2Deg;
-
-        aimAngleEuler = Quaternion.Euler(0f, 0f, aimAngle);
-
+    /// <summary>
+    /// Launch the actual heavy attack. <br/>
+    /// => Instantiate the attack, inherit player velocity <br/>
+    /// => Begin the hitbox animation <br/>
+    /// => Add knockback to the player <br/>
+    /// </summary>
+    /// <param name="aimAngleEuler">The angle at which to launch the attack</param>
+    void LaunchHeavyAttack(Quaternion aimAngleEuler)
+    {
         GameObject heavyAttack = Instantiate(heavyAttack_prefab, transform.position, aimAngleEuler);
         Hitbox hitbox = heavyAttack.GetComponentInChildren<Hitbox>();
         hitbox.Init(GetComponentInChildren<Hurtbox>());
@@ -396,16 +520,24 @@ public class character_movement : MonoBehaviour
         if (spawnedBody != null) {
             spawnedBody.linearVelocity = body.linearVelocity;   // inherit player velocity
         }
-        heavyAttack.transform.localScale = new Vector3(4f, 2f, 1f);
 
-        if (hitbox != null) StartCoroutine(AnimateHitbox(hitbox, 0.25f));
+        heavyAttack.transform.localScale = new Vector3(4f, 2f, 1f);     // make it longer
 
-        body.AddForce(((Vector2)transform.position - mouseWorldPos) * recoil, ForceMode2D.Impulse);
+        if (hitbox != null) StartCoroutine(AnimateHitbox(hitbox, HEAVY_ATTACK_DURATION));   // start the animation
 
-        Destroy(heavyAttack, 0.3f);
+        // calculate knockback vector (180 deg from aimAngle)
+        Vector2 knockback = (Vector2)(aimAngleEuler.normalized * Quaternion.Euler(0f, 0f, 180f) * Vector3.right);
+        body.AddForce(knockback * RECOIL, ForceMode2D.Impulse);
+
+        Destroy(heavyAttack, HEAVY_ATTACK_DURATION);
     }
 
-    // animate heavy attack hitbox
+    /// <summary>
+    /// Animate the heavy attack hitbox
+    /// </summary>
+    /// <param name="hitbox">The hitbox to animate</param>
+    /// <param name="duration">How long the animation should take to get from start to end size/offset</param>
+    /// <returns></returns>
     IEnumerator AnimateHitbox(Hitbox hitbox, float duration)
     {
         float elapsed = 0f;
@@ -413,7 +545,7 @@ public class character_movement : MonoBehaviour
         {
             if (hitbox == null) yield break; // stop if attack was destroyed early
             elapsed += Time.deltaTime;
-            float t = hitboxSizeCurve.Evaluate(elapsed / duration);
+            float t = hitboxCurve.Evaluate(elapsed / duration);
 
             hitbox.SetShape(
                 Vector2.Lerp(hitboxStartSize, hitboxEndSize, t),
@@ -424,10 +556,12 @@ public class character_movement : MonoBehaviour
         }
     }
 
-    // calculates time until heavy attack is available again, and sets color indicators
-    void HeavyAttackCooldown()
+    /// <summary>
+    /// calculates time until heavy attack is available again, and sets color indicators
+    /// </summary>
+    void HandleHeavyAttack_Cooldown()
     {
-        if (Time.unscaledTime - lasttime_heavyAttack >= cooldown_heavyAttack && heavyAttackAvailable == false)
+        if (Time.unscaledTime - lasttime_heavyAttack >= COOLDOWN_HEAVY_ATTACK && heavyAttackAvailable == false)
         {
             heavyAttackAvailable = true;
 
@@ -437,13 +571,16 @@ public class character_movement : MonoBehaviour
         }
     }
 
+
+
+
     // dash action
     void Dash()
     {
-        if (Time.unscaledTime - lastDashTime >= dashCooldown && !isDashing)
+        if (Time.unscaledTime - lastDashTime >= DASH_COOLDOWN && !isDashing)
         {
             isDashing = true;
-            dashTimer = dashDuration;
+            dashTimer = DASH_DURATION;
             lastDashTime = Time.unscaledTime;
             dashDirection = moveInput.normalized;
 
@@ -456,6 +593,8 @@ public class character_movement : MonoBehaviour
             // set layer to the dash layer (so dashing lets you pass through enemies)
             playerHurtbox.layer = LayerMask.NameToLayer("PlayerDashing");  
             SpawnDashParticles();   // shoot out particle effect behind player when dashing
+
+            // Debug.Log("Dashing");
         }
     }
 

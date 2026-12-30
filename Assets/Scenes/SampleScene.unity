@@ -11454,27 +11454,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::character_movement
   lightAttack_prefab: {fileID: 6759755800798216815, guid: 64e90ab1a448f6d49afdee392aaeb2af, type: 3}
   heavyAttack_prefab: {fileID: 1997468766629859393, guid: 6de3ec533884ff64ab3cfe5f8f5a5b98, type: 3}
-  dashParticlePrefab: {fileID: 6496153390781297091, guid: c292088f1c076be44b9a9642ea4839b6, type: 3}
-  hitboxSizeCurve:
+  hitboxCurve:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 1
-      outSlope: 1
-      tangentMode: 34
+      inSlope: 1.6303259
+      outSlope: 1.6303259
+      tangentMode: 0
       weightedMode: 0
       inWeight: 0
-      outWeight: 0
+      outWeight: 0.04381245
     - serializedVersion: 3
       time: 1
       value: 1
-      inSlope: 1
-      outSlope: 1
-      tangentMode: 34
+      inSlope: 0.2655105
+      outSlope: 0.2655105
+      tangentMode: 0
       weightedMode: 0
-      inWeight: 0
+      inWeight: 0.053804815
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
@@ -11483,6 +11482,7 @@ MonoBehaviour:
   hitboxEndSize: {x: 0.21, y: 0.4}
   hitboxStartOffset: {x: 0, y: 0}
   hitboxEndOffset: {x: 0.66, y: 0}
+  dashParticlePrefab: {fileID: 6496153390781297091, guid: c292088f1c076be44b9a9642ea4839b6, type: 3}
 --- !u!58 &1061180921
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -11772,6 +11772,10 @@ MonoBehaviour:
   enemyPrefabs:
   - {fileID: 1690014294739859373, guid: cc7b0e451189ea247bbd92bcb5064d7f, type: 3}
   - {fileID: 7863858444692868513, guid: b3a1877885c15e64889b248df85a0264, type: 3}
+  enemySpawnIntervals:
+  - 5
+  - 8
+  enemySpawnRadii: []
   spawnInterval: 5
   spawnRadius: 1
 --- !u!4 &1566830253

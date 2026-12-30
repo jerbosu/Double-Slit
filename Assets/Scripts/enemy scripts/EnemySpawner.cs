@@ -1,29 +1,65 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine.UIElements;
 
 public class EnemySpawner : MonoBehaviour
 {
-    public List<GameObject> enemyPrefabs;
-    public float spawnInterval = 5f;
-    public float spawnRadius = 5f;
+    [SerializeField] private List<GameObject> enemyPrefabs;
+
+    [Tooltip("Each entry matches the prefab at the same index. Missing entries use Spawn Interval.")]
+    [SerializeField] private List<float> enemySpawnIntervals = new List<float>();
+    [Tooltip("Each entry matches the prefab at the same index. Missing entries use Spawn Radius.")]
+    [SerializeField] private List<float> enemySpawnRadii = new List<float>();
+
+    [SerializeField] private float spawnInterval = 5f;
+    [SerializeField] private float spawnRadius = 5f;
 
     void Start()
     {
-        StartCoroutine(Spawn());
+        if (enemyPrefabs == null)
+        {
+            Debug.LogError("Enemy prefab list is not assigned.", this);
+            return;
+        }
+
+        for (int i = 0; i < enemyPrefabs.Count; i++)
+        {
+            StartCoroutine(Spawn(i));
+        }
     }
 
-    IEnumerator Spawn()
+    IEnumerator Spawn(int index)
     {
+        // error handling
+        GameObject enemyPrefab = enemyPrefabs[index];
+        if (enemyPrefab == null)
+        {
+            Debug.LogError($"Enemy prefab at index {index} is not assigned.", this);
+            yield break;
+        }
+
+        // if enemySpawnIntervals[index] != null use it, otherwise use default spawn interval
+        float interval = enemySpawnIntervals != null && index < enemySpawnIntervals.Count
+            ? enemySpawnIntervals[index]
+            : spawnInterval;
+        // same with radius
+        float radius = enemySpawnRadii != null && index < enemySpawnRadii.Count
+            ? enemySpawnRadii[index]
+            : spawnRadius;
+
+        // lol
+        if (interval <= 0f)
+        {
+            Debug.LogError($"Spawn interval for enemy at index {index} must be greater than zero.", this);
+            yield break;
+        }
+
+        // continuously spawn
         while (true)
         {
-            for (int i = 0; i < enemyPrefabs.Count; i++)
-            {
-                Vector2 spawnPos = (Vector2)transform.position + Random.insideUnitCircle * spawnRadius;
-                Instantiate(enemyPrefabs[i], spawnPos, Quaternion.identity);
-            }
-            yield return new WaitForSeconds(spawnInterval);
+            Vector2 spawnPos = (Vector2)transform.position + Random.insideUnitCircle * radius;
+            Instantiate(enemyPrefab, spawnPos, Quaternion.identity);
+            yield return new WaitForSeconds(interval);
         }
     }
 }
