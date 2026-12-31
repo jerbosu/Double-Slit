@@ -57,9 +57,9 @@ MonoBehaviour:
   accel: 20
   damping: 3
   minIdleTime: 0
-  maxIdleTime: 2
+  maxIdleTime: 1
   minCircleTime: 0
-  maxCircleTime: 1
+  maxCircleTime: 2
   attackCooldown: 1
   attackDamage: 20
   attackForeswing: 0.8

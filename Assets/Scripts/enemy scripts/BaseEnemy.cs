@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Base class for all enemies. Contains a basic state machine.<br/>
+/// All enemies inherit from this class and override the state machine functions for their own behaviour.
+/// </summary>
 public abstract class BaseEnemy : MonoBehaviour
 {
     /* GAMEOBJECTS */
@@ -15,6 +19,7 @@ public abstract class BaseEnemy : MonoBehaviour
     [SerializeField] protected float damping = 10f;
 
     /* STATE VARIABLES */
+    /// <summary> States: {Idle, TooFar, TooClose, Circling, Attacking, Retreating} </summary>
     protected enum EnemyState {TooFar, TooClose, Idle, Circling, Attacking, Retreating};
     protected EnemyState state = EnemyState.Idle;
     // idle
@@ -23,11 +28,13 @@ public abstract class BaseEnemy : MonoBehaviour
     [SerializeField] protected float maxIdleTime = 3f;
     protected float idleTimer;
     protected Vector2 idleDir;              // when idle, move in a random direction
-    protected bool initialContact = true;   // true before spotting player, false after
+    /// <summary> True before spotting player, false after </summary>
+    protected bool noticedPlayer = false;
     // circling
     [SerializeField] protected float minCircleTime = 1f;
     [SerializeField] protected float maxCircleTime = 3f;
     protected float circleTimer;
+    /// <summary> 1 or -1, multiplies perp vector for CW or CCW circling </summary>
     protected float circleDirection;        // 1 or -1, multiplier on the perp vector for CW or CCW
     // retreating
     protected bool scared = false;
@@ -54,9 +61,11 @@ public abstract class BaseEnemy : MonoBehaviour
     /* OTHER STUFF */
     protected Rigidbody2D body;             // enemy rigidbody
     protected Transform playerTransform;    // player position
+    protected Hurtbox hurtbox;
+
     protected float distance;               // distance from enemy to player
     protected Vector2 direction;            // direction from enemy to player
-    protected float activationRange = 5f;   // distance enemy can spot player from (radius)
+    protected float noticePlayerDistance = 5f;   // distance enemy can spot player from (radius)
 
 
 
@@ -75,10 +84,22 @@ public abstract class BaseEnemy : MonoBehaviour
 
 /* UNITY FUNCTIONS */
 
+    /// <summary>
+    /// Gets the following:<br/>
+    /// => BaseEnemy.body: the enemy's rigidbody2D <br/>
+    /// => BaseEnemy.playerTransform: the player transform
+    /// </summary>
     protected virtual void Start()
     {
+        // get enemy rigidbody
         body = GetComponent<Rigidbody2D>();
+
+        // get player transform
         playerTransform = GameObject.FindWithTag("Player").transform;
+
+        // get hurtbox
+        hurtbox = GetComponentInChildren<Hurtbox>();
+        hurtbox.maxHealth = health;
     }
 
     // Update is called once per frame
@@ -87,8 +108,7 @@ public abstract class BaseEnemy : MonoBehaviour
     /// </summary>
     protected virtual void Update()
     {
-        distance = Vector2.Distance(transform.position, playerTransform.position);
-        direction = ((Vector2)playerTransform.position - (Vector2)transform.position).normalized;
+        CalculateDistanceAndDirection();
         UpdateState();
     }
 
@@ -109,6 +129,21 @@ public abstract class BaseEnemy : MonoBehaviour
 
 /* USER FUNCTIONS */
 
+    /* UNITY UPDATE FUNCTIONS */
+
+    // calculates dist and dir to player
+    private void CalculateDistanceAndDirection()
+    {
+        distance = Vector2.Distance(transform.position, playerTransform.position);
+        direction = ((Vector2)playerTransform.position - (Vector2)transform.position).normalized;
+    }
+
+
+
+
+
+
+
     /* STATE UPDATE FUNCTIONS */
 
     /// <summary>
@@ -116,7 +151,7 @@ public abstract class BaseEnemy : MonoBehaviour
     /// </summary>
     protected virtual void SwitchState()
     {
-        // run the corresponding state function
+        // run the corresponding State function
         switch(state)
         {
             case EnemyState.Idle:
@@ -143,7 +178,7 @@ public abstract class BaseEnemy : MonoBehaviour
     }
 
     /// <summary>
-    /// Placeholder state machine updating function. Runs the state update functions.
+    /// Placeholder state machine updating function. Runs the UpdateState functions.
     /// </summary>
     protected virtual void UpdateState()
     {
@@ -163,13 +198,20 @@ public abstract class BaseEnemy : MonoBehaviour
     /// </summary>
     protected virtual void UpdateIdle()
     {
-        // idle until player gets close, then follow player forever
-        if (distance > activationRange && initialContact == true) return;
-        initialContact = false;
-        idleTimer -= Time.deltaTime;
-        // if idleTimer not over yet keep idling unless player is too close
-        if (idleTimer > 0f && distance > activationRange) return;
+        // dormant until noticed player
+        if (!noticedPlayer)
+        {
+            if (distance > noticePlayerDistance) return;
+            noticedPlayer = true;
+        }
+        ChooseNextState();  // 
+    }
 
+    private void ChooseNextState()
+    {
+        // if idleTimer not over yet keep idling unless player is too close
+        idleTimer -= Time.deltaTime;
+        if (idleTimer > 0f && distance > noticePlayerDistance) return;
         // if idleTimer ended or player too close change behaviour
         idleTimer = 0f;
         if (scared)         { state = EnemyState.Retreating; return; }
@@ -237,6 +279,7 @@ public abstract class BaseEnemy : MonoBehaviour
         idleTimer = Random.Range(minIdleTime, maxIdleTime);
         scared = false;
     }
+    // note that melee enemies finish their attack close to the player, so they rarely enter this state
 
 
 
@@ -256,17 +299,22 @@ public abstract class BaseEnemy : MonoBehaviour
     /// </summary>
     protected virtual void Idle()
     {
-        if (initialContact == true)
+        // if not noticed player, move around randomly
+        if (!noticedPlayer)
         {
             idleDir = Random.insideUnitCircle.normalized;
-            if (distance < activationRange) {initialContact = false;}
+            if (distance < noticePlayerDistance) {noticedPlayer = true;}
         }
+        // if noticed player but idle, move randomly biased towards player (pretty sure this almost never happens)
         else
         {
             idleDir = Quaternion.Euler(0f, 0f, Random.Range(-90f, 90f)) * direction;
         }
         
+        // addforce based on direction
         body.AddForce(0.5f * accel * idleDir, ForceMode2D.Force);
+
+        // lerp clamp velocity
         if (body.linearVelocity.magnitude > moveSpeed)
         {
             body.linearVelocity = Vector2.Lerp(body.linearVelocity, Vector2.zero, Time.fixedDeltaTime * damping);
@@ -313,8 +361,10 @@ public abstract class BaseEnemy : MonoBehaviour
         body.AddForce(perp * accel * mult, ForceMode2D.Force);
         // normal accel
         float tanVelocity = Vector2.Dot(body.linearVelocity, perp);
+        // add net force
         body.AddForce(direction * Mathf.Pow(tanVelocity, 2) / distance * mult, ForceMode2D.Force);
 
+        // lerp clamp
         if (body.linearVelocity.magnitude > moveSpeed)
         {
             body.linearVelocity = body.linearVelocity.normalized * moveSpeed;
@@ -322,7 +372,7 @@ public abstract class BaseEnemy : MonoBehaviour
     }
 
     /// <summary>
-    /// State Aiming: enemy aims at player (ranged enemies only). Currently unused.
+    /// State Aiming: enemy aims at player (ranged enemies only). 
     /// </summary>
     protected virtual void Aiming()
     {
@@ -357,23 +407,25 @@ public abstract class BaseEnemy : MonoBehaviour
 
     protected virtual void Die(float damage)
     {
-        // death particle effect here
+        // calculate direction of travel (knockback direction from damage source)
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg + 180f;
 
+        // instantiate death particles, rotate in travel direction
         GameObject deathParticles = Instantiate(deathParticlePrefab, transform.position, Quaternion.identity);
         ParticleSystem ps = deathParticles.GetComponent<ParticleSystem>();
-        
         deathParticles.transform.rotation = Quaternion.Euler(0f, 0f, angle - ps.shape.arc / 2);
 
+        // vary particle speeds based on damage, emit, destroy after 1 second
         var main = ps.main;
         main.startSpeed = new ParticleSystem.MinMaxCurve(damage * 1f, damage * 2f);
         main.startColor = enemyColor;
         ps.Emit(12);
-
         Destroy(deathParticles, 1f);
 
-        // death handling
+        // small camerashake
         CameraFollow.Instance.Shake(4f, 0.1f);
+
+        // destroy enemy object (if you use 0 seconds the game freezes so please dont)
         Destroy(gameObject, 0.01f);
     }
 }

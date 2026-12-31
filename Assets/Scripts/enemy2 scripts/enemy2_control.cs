@@ -1,13 +1,14 @@
 using UnityEngine;
-using System.Collections;
-using Unity.Mathematics;
+// using System.Collections;
+// using Unity.Mathematics;
 
 public class enemy2_control : BaseEnemy
 {
     /* VARIABLE OVERRIDES */
 
     /* CUSTOM VARIABLES */
-    public GameObject projectile_prefab;
+    [SerializeField] private GameObject projectile_prefab;
+
 
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -55,7 +56,7 @@ public class enemy2_control : BaseEnemy
     protected override void Attack()
     {
         GameObject projectile = Instantiate(projectile_prefab, transform.position, Quaternion.identity);
-        projectile.GetComponent<Projectile>().Init(gameObject);
+        projectile.GetComponent<Projectile>().Init(gameObject, hurtbox);
         Rigidbody2D rb = projectile.GetComponent<Rigidbody2D>();
         rb.AddForce(10f * direction, ForceMode2D.Impulse);
         // Destroy(projectile, 10f);
