@@ -4,6 +4,7 @@ using System.Collections.Generic;
 
 public class EnemySpawner : MonoBehaviour
 {
+    /// <summary> List of enemy prefabs to spawn </summary>
     [SerializeField] private List<GameObject> enemyPrefabs;
 
     [Tooltip("Each entry matches the prefab at the same index. Missing entries use Spawn Interval.")]
@@ -11,17 +12,18 @@ public class EnemySpawner : MonoBehaviour
     [Tooltip("Each entry matches the prefab at the same index. Missing entries use Spawn Radius.")]
     [SerializeField] private List<float> enemySpawnRadii = new List<float>();
 
-    [SerializeField] private float spawnInterval = 5f;
-    [SerializeField] private float spawnRadius = 5f;
+    /// <summary> Default spawn interval and radius </summary>
+    [SerializeField] private float spawnInterval = 5f, spawnRadius = 5f;
 
     void Start()
     {
         if (enemyPrefabs == null)
         {
-            Debug.LogError("Enemy prefab list is not assigned.", this);
+            Debug.LogError("No enemy prefabs provided to spawn!", this);
             return;
         }
 
+        // start a spawn coroutine for each prefab
         for (int i = 0; i < enemyPrefabs.Count; i++)
         {
             StartCoroutine(Spawn(i));
@@ -46,7 +48,7 @@ public class EnemySpawner : MonoBehaviour
         float radius = enemySpawnRadii != null && index < enemySpawnRadii.Count
             ? enemySpawnRadii[index]
             : spawnRadius;
-
+            
         // lol
         if (interval <= 0f)
         {

@@ -475,6 +475,11 @@ public class character_movement : MonoBehaviour
 
 
 
+
+
+
+
+
     void HeavyAttack()
     {
         // calculate the aiming angle
@@ -510,20 +515,24 @@ public class character_movement : MonoBehaviour
     /// <param name="aimAngleEuler">The angle at which to launch the attack</param>
     void LaunchHeavyAttack(Quaternion aimAngleEuler)
     {
+        // instantiate
         GameObject heavyAttack = Instantiate(heavyAttack_prefab, transform.position, aimAngleEuler);
         Hitbox hitbox = heavyAttack.GetComponentInChildren<Hitbox>();
         hitbox.Init(GetComponentInChildren<Hurtbox>());
         hitbox.isParryAttack = true;
         hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();     // get the attacker's hurtbox
 
+        // inherit velocity
         Rigidbody2D spawnedBody = heavyAttack.GetComponent<Rigidbody2D>();
         if (spawnedBody != null) {
             spawnedBody.linearVelocity = body.linearVelocity;   // inherit player velocity
         }
 
-        heavyAttack.transform.localScale = new Vector3(4f, 2f, 1f);     // make it longer
+        // make it longer
+        heavyAttack.transform.localScale = new Vector3(4f, 2f, 1f);     
 
-        if (hitbox != null) StartCoroutine(AnimateHitbox(hitbox, HEAVY_ATTACK_DURATION));   // start the animation
+        // start the animation
+        if (hitbox != null) StartCoroutine(AnimateHitbox(hitbox, HEAVY_ATTACK_DURATION));   
 
         // calculate knockback vector (180 deg from aimAngle)
         Vector2 knockback = (Vector2)(aimAngleEuler.normalized * Quaternion.Euler(0f, 0f, 180f) * Vector3.right);
@@ -545,6 +554,8 @@ public class character_movement : MonoBehaviour
         {
             if (hitbox == null) yield break; // stop if attack was destroyed early
             elapsed += Time.deltaTime;
+
+            // calc how big of a lerp step to take based on how far (as a %) through the animation the hitbox is
             float t = hitboxCurve.Evaluate(elapsed / duration);
 
             hitbox.SetShape(
@@ -557,7 +568,7 @@ public class character_movement : MonoBehaviour
     }
 
     /// <summary>
-    /// calculates time until heavy attack is available again, and sets color indicators
+    /// Calculates time until heavy attack is available again, and sets color indicators when it is
     /// </summary>
     void HandleHeavyAttack_Cooldown()
     {

@@ -324,7 +324,7 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 
 
 
-### Week 9? (Dec 24-30)
+### Week 9 (Dec 24-30)
 <details>
     <summary>Misc</summary>
 
@@ -355,17 +355,16 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
 <details>
     <summary>Rewrites</summary>
 
-- [ ] Refactor the spaghetti
+- [x] Refactor the spaghetti
     - i.e. instead of a one-function-handles-all, have multiple smaller functions with one job each
         - then make a "higher-tier" functions whos job is to call multiple smaller functions
         - i.e. Attack() calls Windup(), LaunchAttack(), Backswing(), and Cleanup()
     - hopefully this makes my code more readable
     - [x] BaseEnemy
     - [x] Enemy1
-    - [ ] PlayerControl
+    - [x] PlayerControl
         - [x] Movement code
         - [x] Attacks
             - [x] Separate the aiming logic to reuse in each attack (will be useful later)
-        - [ ] Dash
 
 </details>
