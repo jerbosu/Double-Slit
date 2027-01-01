@@ -368,3 +368,37 @@ A 2D top down action game built in Unity. My first game coding project. Inspired
             - [x] Separate the aiming logic to reuse in each attack (will be useful later)
 
 </details>
+
+
+### Week 10 (Dec 31 - Jan 5)
+Happy new year!
+
+<details>
+    <summary>BaseEnemy - add support for multiple enemy moves/attacks</summary>
+
+- [ ] In the attack state, have BaseEnemy go into a "choose" state
+    - Turns out I can't override enums, so only the "choose" framework is done in BaseEnemy
+    - [ ] Depending on player actions, pick an attack from an Enum
+        - Since all enemies only have 1 attack so far, there's no logic here yet
+    - [x] Then case switch to the separate attack functions
+        - This will use a custon enum for each enemy
+
+- "Attacks" can also include mobility (i.e. enemy dash?), defensive (enemy parry), etc.
+
+</details>
+
+<details>
+    <summary>Enemy1 changes</summary>
+
+- [ ] Add a "dodge" move?
+    - [ ] Triggers 0.1s after player launches a heavy attack towards an enemy
+        - Discourages relying on heavy attack's range for basic damage
+- [ ] Add a chance to reposition before attacking?
+    - Maybe if "dodge" is available and player moves out of range, use it to close range without resetting attack foreswing
+- [ ] Change enemy1 to avoid them clumping up together
+    - Otherwise too easy to run around until they clump and waste all of the at the same time with a multi parry
+
+- [x] Changed enemy1 behaviour slightly to use a different TooFar when it wants to attack
+    - TL;DR enemy1 will try to get closer than its typical circling distance before attacking
+
+</details>

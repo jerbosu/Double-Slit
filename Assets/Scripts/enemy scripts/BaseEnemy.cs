@@ -154,28 +154,39 @@ public abstract class BaseEnemy : MonoBehaviour
         // run the corresponding State function
         switch(state)
         {
-            case EnemyState.Idle:
-                Idle();
-                break;
-            case EnemyState.TooFar:
-                TooFar();
-                break;
-            case EnemyState.TooClose:
-                TooClose();
-                break;
-            case EnemyState.Circling:
-                Circle(1);
-                break;
-            case EnemyState.Attacking:
-                // body.bodyType = RigidbodyType2D.Kinematic;
-                Attack();
-                break;
-            case EnemyState.Retreating:
-                // body.bodyType = RigidbodyType2D.Dynamic;
-                Retreat();
-                break;
+            case EnemyState.Idle:           Idle();             break;
+            case EnemyState.TooFar:         TooFar();           break;
+            case EnemyState.TooClose:       TooClose();         break;
+            case EnemyState.Circling:       Circle(1);          break;
+            case EnemyState.Attacking:      SelectAttack();     break;
+            case EnemyState.Retreating:     Retreat();          break;
         }
     }
+
+    /// <summary>
+    /// Decide which attack to do in here, and set selectedMove <br/>
+    /// base.SelectAttack() runs AFTER enemy selects moves
+    /// </summary>
+    protected virtual void SelectAttack()
+    {
+        // move select code here
+
+        ExecuteAttack();
+    }
+
+    /// <summary>
+    /// Put a switch(selectedMove) here
+    /// </summary>
+    protected virtual void ExecuteAttack()
+    {
+        
+    }
+
+
+
+
+
+
 
     /// <summary>
     /// Placeholder state machine updating function. Runs the UpdateState functions.
@@ -184,12 +195,12 @@ public abstract class BaseEnemy : MonoBehaviour
     {
         switch (state)
         {
-            case EnemyState.Idle:       UpdateIdle();       break;
-            case EnemyState.TooFar:     UpdateTooFar();     break;
-            case EnemyState.TooClose:   UpdateTooClose();   break;
-            case EnemyState.Circling:   UpdateCircling();   break;
-            case EnemyState.Attacking:  UpdateAttacking();  break;
-            case EnemyState.Retreating: UpdateRetreating(); break;
+            case EnemyState.Idle:           UpdateIdle();           break;
+            case EnemyState.TooFar:         UpdateTooFar();         break;
+            case EnemyState.TooClose:       UpdateTooClose();       break;
+            case EnemyState.Circling:       UpdateCircling();       break;
+            case EnemyState.Attacking:      UpdateAttacking();      break;
+            case EnemyState.Retreating:     UpdateRetreating();     break;
         }
     }
 
@@ -250,7 +261,12 @@ public abstract class BaseEnemy : MonoBehaviour
         if (!PlayerInRange) { state = EnemyState.Idle; return; }
 
         circleTimer -= Time.deltaTime;
-        if (ReadyToAttack) state = EnemyState.Attacking;
+        // this is so hopefully it waits one extra frame for TooFar (or TooClose) to update 
+        // that way i.e. enemy1 will attack from the updated TooFar distance
+        // (the old TooFar is too far to reliably land an attack)
+        // (see enemy1_control.cs line ~45 where TooFar is overriden)
+        // 1 frame will be spent in idle, which will then transition to the attack state
+        if (ReadyToAttack) state = EnemyState.Idle;
     }
 
     protected virtual void UpdateAttacking()
@@ -380,10 +396,11 @@ public abstract class BaseEnemy : MonoBehaviour
     }
 
     /// <summary>
-    /// A placeholder Attack() function. Meant to be overridden.
+    /// A placeholder "default" Attack() function. Meant to be overridden.
     /// </summary>
     protected virtual void Attack()
     {
+        SelectAttack();
         cooldownTimer = attackCooldown;
         EnterIdle();
     }

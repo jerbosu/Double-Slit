@@ -9,10 +9,12 @@ public class enemy1_control : BaseEnemy
     [SerializeField] private GameObject telegraphPrefab;
     /// <summary> Prefab that holds the attack hitbox </summary>
     [SerializeField] private GameObject attackPrefab;
+    /// <summary> Distance at which the enemy wants to launch the attack </summary>
+    [SerializeField] private float engageDist = 1.75f;
     /// <summary> Telegraph for the attack timing flash </summary>
     private SpriteRenderer telegraphFlash;
     /// <summary> Parry obj to track whether enemy is in parry state </summary>
-    private Parryable parryWindow;
+    private Parryable parryable;
     /// <summary> Stores the reference to IEnum TelegraphAoE() </summary>
     private Coroutine telegraphCoroutine;
     /// <summary> Stores the reference to IEnum Brake() </summary>
@@ -29,21 +31,30 @@ public class enemy1_control : BaseEnemy
     private Vector2 attackStartPos;
     /// <summary> Prediction for player's future location </summary>
     private Vector2 futurePos;
-
+    /// <summary> The timer that counts down the foreswing of the attack </summary>
     private float foreswingTimer;
 
+    /// <summary> List of moves for enemy1 </summary>
+    private enum Moves {Lunge, Dash};
+    /// <summary> When enemy1 enters Attacking state, select a move from Moves to execute </summary>
+    private Moves selectedMove;
+
+    
+
     /* STATE MACHINE VARIABLES */
-    protected override bool PlayerTooFar => distance > attackRange * 0.9f;
+    protected override bool PlayerTooFar => 
+        distance > (ReadyToAttack ? engageDist : tooFar);
 
     private Rigidbody2D playerBody;
-    // private Hurtbox hurtbox;
     private SpriteRenderer sprite;
 
-    void Awake()
-    {
-        // hurtbox = GetComponentInChildren<Hurtbox>();
-        // hurtbox.maxHealth = health;
-    }
+
+
+
+
+
+
+
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
@@ -51,11 +62,15 @@ public class enemy1_control : BaseEnemy
         // BaseEnemy init 
         base.Start();
 
+        // get player
         playerBody = playerTransform.GetComponent<Rigidbody2D>();
+
+        // get sprite stuff
         telegraphFlash = transform.Find("telegraph_0").GetComponent<SpriteRenderer>();
         sprite = GetComponentInChildren<SpriteRenderer>();
         
-        parryWindow = GetComponent<Parryable>();
+        // get parry
+        parryable = GetComponent<Parryable>();
 
         // behaviour init
         circleDirection = Random.value > 0.5f ? 1f : -1f;   // if greater than 0.5, 1 (CW), else -1 (CCW)
@@ -72,7 +87,7 @@ public class enemy1_control : BaseEnemy
     {
         base.Update();  // calculates distance and direction
 
-        // Debug.Log("Parryable: " + parryWindow.isParryable);
+        // Debug.Log("Parryable: " + parryable.isParryable);
     }
 
     protected override void FixedUpdate()
@@ -111,6 +126,21 @@ public class enemy1_control : BaseEnemy
 
 
     /* ACTION FUNCTIONS */
+    protected override void SelectAttack()
+    {
+        selectedMove = Moves.Lunge;
+        base.SelectAttack();
+    }
+
+    protected override void ExecuteAttack()
+    {
+        switch (selectedMove)
+        {
+            case Moves.Lunge:   Attack();       break;
+        }
+    }
+
+
     // Attack (ram the player)
     /// <summary>
     /// Enemy1 Attack: lunge at the player, dealing contact damage <br/>
@@ -121,10 +151,9 @@ public class enemy1_control : BaseEnemy
     protected override void Attack()
     {
         // IF player moves out of range: cancel attack and cleanup
-        if (distance > attackRange && foreswingTimer > aimLockTime)
+        if (distance > attackRange * 0.9 && foreswingTimer > aimLockTime)
         {
             state = EnemyState.Idle;
-            foreswingTimer = attackForeswing;
             Cleanup();
             return;
         }
@@ -165,7 +194,7 @@ public class enemy1_control : BaseEnemy
 
             telegraphFlash.color = new Color(1f, 0f, 0f, foreswingTimer / aimLockTime); // maybe change this to not be hardcoded red later
             telegraphFlash.transform.localScale *= 0.99f;
-            parryWindow.isParryable = true;
+            parryable.isParryable = true;
         }
 
         // while winding up, lerp velocity to 0
@@ -189,7 +218,6 @@ public class enemy1_control : BaseEnemy
         attack = Instantiate(attackPrefab, transform.position, transform.rotation, transform);
         Hitbox hitbox = attack.GetComponentInChildren<Hitbox>();
         hitbox.attackerHurtbox = GetComponentInChildren<Hurtbox>();
-        // Destroy(attack, 0.2f);  // maybe change this to when brakeCoroutine starts or hits a certain velocity or somethign instead of hardcoded // nvm i actually did that already lol
 
         // actual lunge, reset timers
         body.AddForce(aimDirection * 36f, ForceMode2D.Impulse);
@@ -209,6 +237,8 @@ public class enemy1_control : BaseEnemy
 
     void Cleanup()
     {
+        foreswingTimer = attackForeswing;
+
         if (telegraphCoroutine != null)     // if telegraph coroutine started, stop it
         {
             StopCoroutine(telegraphCoroutine);
@@ -281,7 +311,7 @@ public class enemy1_control : BaseEnemy
             yield return new WaitForFixedUpdate();
 
         // now brake
-        parryWindow.isParryable = false;
+        parryable.isParryable = false;
         Destroy(attack);
 
         while (body.linearVelocity.magnitude > 0.1f)
@@ -303,11 +333,9 @@ public class enemy1_control : BaseEnemy
         // "stun" enemy and set to scared
         body.linearVelocity = Vector2.zero;
         StopAllCoroutines();
-        parryWindow.isParryable = false;
+        parryable.isParryable = false;
         state = EnemyState.Retreating; 
-        
-        foreswingTimer = attackForeswing;   // reset foreswing timer
-        
+                
         telegraphFlash.color = new Color(1f, 0f, 0f, 0f);               // make the flash invisible again
         telegraphFlash.transform.localScale = new Vector3(1f, 1f, 1f);  // idk
         circleTimer = Random.Range(minCircleTime, maxCircleTime);       // set timer
